@@ -1,0 +1,59 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Light theme is the default; .dark overrides on <html> for dark mode. */
+:root {
+  --bg:        245 246 249;   /* page background */
+  --bg-card:   255 255 255;   /* cards */
+  --bg-hover:  240 241 245;   /* hover states */
+  --bg-border: 226 229 236;   /* borders/dividers */
+  --ink:       17 24 39;      /* primary text */
+  --ink-dim:   75 85 99;      /* secondary text */
+  --ink-muted: 156 163 175;   /* tertiary text */
+  --bg-glow-a: rgba(99,102,241,0.10);
+  --bg-glow-b: rgba(236,72,153,0.04);
+}
+.dark {
+  --bg:        11 13 18;
+  --bg-card:   18 21 28;
+  --bg-hover:  24 28 37;
+  --bg-border: 31 36 48;
+  --ink:       229 231 235;
+  --ink-dim:   156 163 175;
+  --ink-muted: 107 114 128;
+  --bg-glow-a: rgba(99,102,241,0.10);
+  --bg-glow-b: rgba(236,72,153,0.06);
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  background-image:
+    radial-gradient(1200px 600px at -10% -20%, var(--bg-glow-a), transparent 60%),
+    radial-gradient(800px 600px at 110% 10%, var(--bg-glow-b), transparent 60%);
+  background-attachment: fixed;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(var(--bg-border)); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--bg-hover)); }
+
+/* Recharts theming — driven by the same CSS variables. */
+.recharts-cartesian-axis-tick text { fill: rgb(var(--ink-dim)) !important; font-size: 11px; }
+.recharts-cartesian-grid line { stroke: rgb(var(--bg-border)) !important; }
+.recharts-tooltip-wrapper { outline: none !important; }
+.recharts-legend-item-text { color: rgb(var(--ink-dim)) !important; }
+
+@layer components {
+  .card        { @apply bg-bg-card border border-bg-border rounded-xl shadow-card; }
+  .card-pad    { @apply card p-5; }
+  .btn         { @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm border border-bg-border bg-bg-card hover:bg-bg-hover transition; }
+  .btn-primary { @apply btn bg-accent border-accent text-white hover:opacity-90; }
+  .pill        { @apply text-[11px] uppercase tracking-wider text-ink-dim; }
+  .input       { @apply bg-bg-hover border border-bg-border rounded-md px-2 py-1 text-sm outline-none focus:border-accent/50 text-ink; }
+}
