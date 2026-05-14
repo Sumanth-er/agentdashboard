@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import KPICard, { DeltaPill } from "../components/KPICard";
@@ -26,6 +26,21 @@ function ChartBody({
   if (loading) return <ChartSkeleton />;
   if (empty) return <EmptyState />;
   return <>{children}</>;
+}
+
+/** Renders a percent label centred inside each pie slice. Tiny slices are
+ * skipped to avoid overlap. White text reads well on every PALETTE colour. */
+function pieSliceLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) {
+  if (percent < 0.05) return null;
+  const RADIAN = Math.PI / 180;
+  const r = innerRadius + (outerRadius - innerRadius) * 0.55;
+  const x = cx + r * Math.cos(-midAngle * RADIAN);
+  const y = cy + r * Math.sin(-midAngle * RADIAN);
+  return (
+    <text x={x} y={y} fill="#ffffff" textAnchor="middle" dominantBaseline="central">
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
 }
 
 export default function Home({ filter }: { filter: DateValue }) {
@@ -163,7 +178,17 @@ export default function Home({ filter }: { filter: DateValue }) {
           <ChartBody loading={loading} empty={!loading && tokenMixData.length === 0}>
           <ResponsiveContainer>
             <PieChart>
-              <Pie data={tokenMixData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
+              <Pie
+                data={tokenMixData}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={50}
+                outerRadius={80}
+                paddingAngle={2}
+                label={pieSliceLabel}
+                labelLine={false}
+                isAnimationActive={false}
+              >
                 {tokenMixData.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
               </Pie>
               <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => fmtNumber(v as number)} />
@@ -187,12 +212,15 @@ export default function Home({ filter }: { filter: DateValue }) {
         >
           <ChartBody loading={loading} empty={!loading && projects.length === 0}>
           <ResponsiveContainer>
-            <BarChart data={safeForLog(projects, [projKey], projectScale)} margin={{ top: 10, right: 20, left: 0, bottom: 30 }}>
+            <BarChart data={safeForLog(projects, [projKey], projectScale)} margin={{ top: 20, right: 20, left: 0, bottom: 30 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="project_name" angle={-20} textAnchor="end" height={50} />
               <YAxis {...scaleProps(projectScale)} tickFormatter={(v) => projectMetric === "cost" ? fmtMoney(v) : fmtNumber(v)} />
               <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => projectMetric === "cost" ? fmtMoney(v as number) : fmtNumber(v as number)} />
-              <Bar dataKey={projKey} fill="#6366f1" radius={[6, 6, 0, 0]} />
+              <Bar dataKey={projKey} fill="#6366f1" radius={[6, 6, 0, 0]}>
+                <LabelList dataKey={projKey} position="top"
+                  formatter={(v: any) => projectMetric === "cost" ? fmtMoney(Number(v)) : fmtNumber(Number(v))} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
           </ChartBody>
@@ -209,12 +237,15 @@ export default function Home({ filter }: { filter: DateValue }) {
         >
           <ChartBody loading={loading} empty={!loading && users.length === 0}>
           <ResponsiveContainer>
-            <BarChart data={safeForLog(users.slice(0, 10), [userKey], userScale)} layout="vertical" margin={{ top: 10, right: 20, left: 60, bottom: 0 }}>
+            <BarChart data={safeForLog(users.slice(0, 10), [userKey], userScale)} layout="vertical" margin={{ top: 10, right: 70, left: 60, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis type="number" {...scaleProps(userScale)} tickFormatter={(v) => userMetric === "cost" ? fmtMoney(v) : fmtNumber(v)} />
               <YAxis type="category" dataKey="user_name" width={80} />
               <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => userMetric === "cost" ? fmtMoney(v as number) : fmtNumber(v as number)} />
-              <Bar dataKey={userKey} fill="#06b6d4" radius={[0, 6, 6, 0]} />
+              <Bar dataKey={userKey} fill="#06b6d4" radius={[0, 6, 6, 0]}>
+                <LabelList dataKey={userKey} position="right"
+                  formatter={(v: any) => userMetric === "cost" ? fmtMoney(Number(v)) : fmtNumber(Number(v))} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
           </ChartBody>
@@ -233,13 +264,15 @@ export default function Home({ filter }: { filter: DateValue }) {
       >
         <ChartBody loading={loading} empty={!loading && orgs.length === 0}>
         <ResponsiveContainer>
-          <BarChart data={safeForLog(orgs, [orgKey], orgScale)} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+          <BarChart data={safeForLog(orgs, [orgKey], orgScale)} margin={{ top: 20, right: 20, left: 0, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="organization" />
             <YAxis {...scaleProps(orgScale)} tickFormatter={(v) => orgMetric === "cost" ? fmtMoney(v) : fmtNumber(v)} />
             <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => orgMetric === "cost" ? fmtMoney(v as number) : fmtNumber(v as number)} />
             <Bar dataKey={orgKey} radius={[6, 6, 0, 0]}>
               {orgs.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
+              <LabelList dataKey={orgKey} position="top"
+                formatter={(v: any) => orgMetric === "cost" ? fmtMoney(Number(v)) : fmtNumber(Number(v))} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>

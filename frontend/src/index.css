@@ -49,6 +49,20 @@ body {
 .recharts-tooltip-wrapper { outline: none !important; }
 .recharts-legend-item-text { color: rgb(var(--ink-dim)) !important; }
 
+/* Value labels on bars — theme-aware. position="top" puts them above the bar
+ * on the card background, so we use --ink for solid contrast in both modes. */
+.recharts-label-list text {
+  fill: rgb(var(--ink)) !important;
+  font-size: 10px;
+  font-weight: 500;
+}
+/* Pie-slice labels render with .recharts-text class — keep them readable
+ * regardless of slice color by using a constant white. */
+.recharts-pie .recharts-text {
+  font-size: 10px;
+  font-weight: 600;
+}
+
 @layer components {
   .card        { @apply bg-bg-card border border-bg-border rounded-xl shadow-card; }
   .card-pad    { @apply card p-5; }

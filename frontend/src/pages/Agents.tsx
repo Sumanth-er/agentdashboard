@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bot, ChevronLeft } from "lucide-react";
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import ChartCard from "../components/ChartCard";
@@ -133,13 +133,14 @@ export default function Agents({ filter }: { filter: DateValue }) {
       >
         <ChartBody loading={loading} empty={!loading && agents.length === 0}>
         <ResponsiveContainer>
-          <BarChart data={safeForLog(agents, [metricKey], scale)} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+          <BarChart data={safeForLog(agents, [metricKey], scale)} margin={{ top: 20, right: 20, left: 0, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="agent_name" />
             <YAxis {...scaleProps(scale)} tickFormatter={(v) => fmtMetric(v)} />
             <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => fmtMetric(v)} />
             <Bar dataKey={metricKey} radius={[6, 6, 0, 0]} onClick={(d: any) => setSelected(d.agent_name)} style={{ cursor: "pointer" }}>
               {agents.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
+              <LabelList dataKey={metricKey} position="top" formatter={(v: any) => fmtMetric(v)} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>

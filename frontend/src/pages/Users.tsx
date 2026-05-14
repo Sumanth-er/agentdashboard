@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, User as UserIcon } from "lucide-react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import ChartCard from "../components/ChartCard";
 import ScaleToggle, { Scale, safeForLog, scaleProps } from "../components/ScaleToggle";
@@ -82,13 +82,15 @@ export default function Users({ filter }: { filter: DateValue }) {
         >
           <ChartBody loading={detailLoading} empty={!detailLoading && detail.length === 0}>
           <ResponsiveContainer>
-            <BarChart data={safeForLog(detail, ["total_cost"], scale)} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+            <BarChart data={safeForLog(detail, ["total_cost"], scale)} margin={{ top: 20, right: 20, left: 0, bottom: 20 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="agent_name" />
               <YAxis {...scaleProps(scale)} tickFormatter={(v) => fmtMoney(v)} />
               <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => fmtMoney(v as number)} />
               <Bar dataKey="total_cost" radius={[6, 6, 0, 0]}>
                 {detail.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
+                <LabelList dataKey="total_cost" position="top"
+                  formatter={(v: any) => fmtMoney(Number(v))} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

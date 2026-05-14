@@ -31,6 +31,8 @@ $$ LANGUAGE sql STABLE;
 
 
 -- Daily trend (for sparklines and main trend chart).
+-- Uses generate_series so the returned series covers every day in [start, end),
+-- filling missing days with zeros instead of skipping them.
 CREATE OR REPLACE FUNCTION fn_daily_trend(p_start DATE, p_end DATE)
 RETURNS TABLE (
     day          DATE,
@@ -38,10 +40,14 @@ RETURNS TABLE (
     total_tokens NUMERIC,
     trace_count  BIGINT
 ) AS $$
-    SELECT day, total_cost, total_tokens, trace_count
-    FROM v_daily_summary
-    WHERE day >= p_start AND day < p_end
-    ORDER BY day;
+    SELECT
+        gs::date AS day,
+        COALESCE(v.total_cost,   0)::numeric AS total_cost,
+        COALESCE(v.total_tokens, 0)::numeric AS total_tokens,
+        COALESCE(v.trace_count,  0)::bigint  AS trace_count
+    FROM generate_series(p_start, p_end - INTERVAL '1 day', INTERVAL '1 day') AS gs
+    LEFT JOIN v_daily_summary v ON v.day = gs::date
+    ORDER BY gs;
 $$ LANGUAGE sql STABLE;
 
 
@@ -165,6 +171,9 @@ $$ LANGUAGE sql STABLE;
 
 
 -- Detail for one agent: daily time-series.
+-- Continuous date axis: zeros for cost / tokens / calls on missing days, but
+-- avg_latency is left NULL so the latency chart shows a gap rather than a
+-- misleading "0 ms" line.
 CREATE OR REPLACE FUNCTION fn_agent_detail(p_agent TEXT, p_start DATE, p_end DATE)
 RETURNS TABLE (
     day          DATE,
@@ -173,11 +182,16 @@ RETURNS TABLE (
     call_count   BIGINT,
     avg_latency  NUMERIC
 ) AS $$
-    SELECT day, total_cost, total_tokens, call_count, avg_latency
-    FROM v_agent_daily
-    WHERE day >= p_start AND day < p_end
-      AND agent_name = p_agent
-    ORDER BY day;
+    SELECT
+        gs::date AS day,
+        COALESCE(v.total_cost,   0)::numeric AS total_cost,
+        COALESCE(v.total_tokens, 0)::numeric AS total_tokens,
+        COALESCE(v.call_count,   0)::bigint  AS call_count,
+        v.avg_latency
+    FROM generate_series(p_start, p_end - INTERVAL '1 day', INTERVAL '1 day') AS gs
+    LEFT JOIN v_agent_daily v
+           ON v.day = gs::date AND v.agent_name = p_agent
+    ORDER BY gs;
 $$ LANGUAGE sql STABLE;
 
 
