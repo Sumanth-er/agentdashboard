@@ -13,7 +13,8 @@ import { PALETTE, tooltipStyle } from "../components/chartTheme";
 import { ChartSkeleton, Skeleton } from "../components/Skeleton";
 import EmptyState from "../components/EmptyState";
 import {
-  fetchOrgs, fetchProjects, fetchSummary, fetchTokenMix, fetchUsersBreakdown,
+  fetchCloudCost, fetchOrgs, fetchProjects, fetchSummary, fetchTokenMix,
+  fetchUsersBreakdown,
 } from "../api/client";
 
 type Metric = "cost" | "tokens";
@@ -49,6 +50,7 @@ export default function Home({ filter }: { filter: DateValue }) {
   const [users, setUsers] = useState<any[]>([]);
   const [orgs, setOrgs] = useState<any[]>([]);
   const [tokenMix, setTokenMix] = useState<any>({});
+  const [cloud, setCloud] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   const [projectMetric, setProjectMetric] = useState<Metric>("cost");
@@ -64,13 +66,14 @@ export default function Home({ filter }: { filter: DateValue }) {
     setLoading(true);
     Promise.all([
       fetchSummary(filter), fetchProjects(filter), fetchUsersBreakdown(filter),
-      fetchOrgs(filter), fetchTokenMix(filter),
-    ]).then(([s, p, u, o, t]) => {
+      fetchOrgs(filter), fetchTokenMix(filter), fetchCloudCost(filter),
+    ]).then(([s, p, u, o, t, c]) => {
       setSummary(s);
       setProjects(p.rows || []);
       setUsers(u.rows || []);
       setOrgs(o.rows || []);
       setTokenMix(t || {});
+      setCloud(c || null);
     }).finally(() => setLoading(false));
   }, [filter.year, filter.month, filter.start, filter.end]);
 
@@ -81,6 +84,28 @@ export default function Home({ filter }: { filter: DateValue }) {
 
   const cur = summary?.current ?? {};
   const delta = summary?.delta_pct ?? {};
+
+  const cloudTrend: any[] = cloud?.trend ?? [];
+  const cloudCur = Number(cloud?.current?.total_cost ?? 0);
+  const cloudPrev = Number(cloud?.previous?.total_cost ?? 0);
+  const cloudDelta = cloud?.delta_pct?.total_cost ?? null;
+  const cloudProvider: string = cloud?.provider ?? "mock";
+
+  const sparkCloud = cloudTrend.map((d: any) => ({ v: Number(d.cost) }));
+
+  const llmCur = Number(cur.total_cost ?? 0);
+  const combinedCur = llmCur + cloudCur;
+  const combinedPrev = Number(summary?.previous?.total_cost ?? 0) + cloudPrev;
+  const combinedDelta = combinedPrev === 0
+    ? null
+    : Math.round(((combinedCur - combinedPrev) / combinedPrev) * 1000) / 10;
+
+  // Spark for combined cost: align cloud daily values onto LLM trend by day.
+  const cloudByDay: Record<string, number> = {};
+  cloudTrend.forEach((d: any) => { cloudByDay[d.day] = Number(d.cost); });
+  const sparkCombined = trend.map((d: any) => ({
+    v: Number(d.total_cost) + (cloudByDay[d.day] ?? 0),
+  }));
 
   const tokenMixData = [
     { name: "Input", value: Number(tokenMix.input_tokens || 0) },
@@ -135,6 +160,93 @@ export default function Home({ filter }: { filter: DateValue }) {
 
         <KPICard loading={loading} label="Total Tokens" value={fmtNumber(cur.total_tokens)} delta={delta.total_tokens} spark={sparkTok} accent="#10b981" />
         <KPICard loading={loading} label="Traces" value={fmtNumber(cur.trace_count)} delta={delta.trace_count} spark={sparkTrace} accent="#f59e0b" />
+      </div>
+
+      {/* Cloud cost row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="card-pad relative overflow-hidden">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <div className="pill">Cloud Cost</div>
+              <span
+                className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-bg-hover border border-bg-border text-ink-dim"
+                title="Cloud provider source"
+              >
+                {cloudProvider}
+              </span>
+            </div>
+            {!loading && (
+              <div className="flex flex-col items-end gap-0.5 text-xs">
+                <DeltaPill value={cloudDelta} />
+                {cloudDelta != null && (
+                  <span className="text-ink-muted text-[11px]">vs previous period</span>
+                )}
+              </div>
+            )}
+          </div>
+          {loading ? (
+            <>
+              <Skeleton className="h-7 w-28 mt-2 mb-2" />
+              <Skeleton className="h-3 w-32" />
+            </>
+          ) : (
+            <div className="mt-1 mb-6 text-2xl font-semibold tracking-tight">{fmtMoney(cloudCur)}</div>
+          )}
+          {!loading && sparkCloud.length > 0 && (
+            <div className="absolute bottom-0 right-0 left-0 h-12 pointer-events-none">
+              <ResponsiveContainer>
+                <AreaChart data={sparkCloud}>
+                  <defs>
+                    <linearGradient id="g-cloud" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0ea5e9" stopOpacity={0.55} />
+                      <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0.05} />
+                    </linearGradient>
+                  </defs>
+                  <Area type="monotone" dataKey="v" stroke="#0ea5e9" strokeWidth={1.75}
+                        fill="url(#g-cloud)" isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        <div className="card-pad relative overflow-hidden">
+          <div className="flex items-start justify-between gap-3">
+            <div className="pill">Combined Total · LLM + Cloud</div>
+            {!loading && (
+              <div className="flex flex-col items-end gap-0.5 text-xs">
+                <DeltaPill value={combinedDelta} />
+                <span className="text-ink-muted text-[11px] whitespace-nowrap">
+                  LLM {fmtMoney(llmCur)} · Cloud {fmtMoney(cloudCur)}
+                </span>
+              </div>
+            )}
+          </div>
+          {loading ? (
+            <>
+              <Skeleton className="h-7 w-32 mt-2 mb-2" />
+              <Skeleton className="h-3 w-40" />
+            </>
+          ) : (
+            <div className="mt-1 mb-6 text-2xl font-semibold tracking-tight">{fmtMoney(combinedCur)}</div>
+          )}
+          {!loading && sparkCombined.length > 0 && (
+            <div className="absolute bottom-0 right-0 left-0 h-12 pointer-events-none">
+              <ResponsiveContainer>
+                <AreaChart data={sparkCombined}>
+                  <defs>
+                    <linearGradient id="g-combined" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.55} />
+                      <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.05} />
+                    </linearGradient>
+                  </defs>
+                  <Area type="monotone" dataKey="v" stroke="#8b5cf6" strokeWidth={1.75}
+                        fill="url(#g-combined)" isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Trend + token mix */}

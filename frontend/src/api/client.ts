@@ -20,6 +20,9 @@ const params = (f: DateFilter) => {
 export const fetchSummary = (f: DateFilter) =>
   api.get("/dashboard/summary", { params: params(f) }).then((r) => r.data);
 
+export const fetchCloudCost = (f: DateFilter) =>
+  api.get("/dashboard/cloud-cost", { params: params(f) }).then((r) => r.data);
+
 export const fetchProjects = (f: DateFilter) =>
   api.get("/dashboard/projects", { params: params(f) }).then((r) => r.data);
 
